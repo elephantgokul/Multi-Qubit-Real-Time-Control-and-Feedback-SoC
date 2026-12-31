@@ -1,55 +1,45 @@
 # Multi-Qubit Real-Time Control and Feedback SoC
 
-## Overview
-Digital control SoC for 4 qubit channels, designed in Verilog and taken
-through synthesis and place-and-route with SAED32 (32 nm) libraries.
-DAC/ADC interfaces are modelled digitally; no quantum hardware is used.
+4-channel digital control SoC for qubit pulse generation, readout and hardware feedback, written in Verilog. ADC/DAC interfaces are modelled digitally.
 
 ## Features
-- 4 control channels with a shared event-driven scheduler
-- Shared waveform templates with symmetric (half-envelope) storage
-- I/Q generation with amplitude and phase calibration
+- Shared event-driven instruction scheduler for 4 channels
+- Shared waveform memory with symmetric (half-envelope) compression
+- Per-channel phase and amplitude control with calibration values
 - Integrate-and-threshold measurement decoder
-- Hardware conditional feedback
+- Hardware conditional feedback (6 cycles in simulation)
+- Stream loader for instruction, waveform and calibration memory
 
 ## Blocks
 | Module | Function |
 |---|---|
-| qc_loader | Stream loader, instruction / waveform / calibration storage |
-| qc_scheduler | Instruction scheduling and feedback decision |
-| qc_pulse_seq | Per-channel pulse sequencer |
-| qc_phase_amp | Amplitude and phase engine |
-| qc_meas_decoder | Measurement discrimination |
-| qc_soc_top | Top level |
+| qc_loader | Loads memories from a data stream |
+| qc_scheduler | Fetches and issues instructions |
+| qc_pulse_seq | Plays waveform samples per channel |
+| qc_phase_amp | Applies phase and amplitude |
+| qc_meas_decoder | Decides qubit state from readout |
+| qc_soc_top | Top level and feedback logic |
 
 ## Tools
-VCS, Design Compiler, IC Compiler II
+Synopsys VCS, Design Compiler, IC Compiler II, SAED32 32nm library
 
-## Simulation (Icarus Verilog)
-- Synchronized start on all 4 channels
-- Conditional pulse taken / skipped as expected
-- Feedback latency: 6 cycles (result valid to first DAC sample)
-
-## Physical Design Results
-| Metric | Value |
+## Implementation results (first run)
+| Item | Result |
 |---|---|
 | Standard cells | 13,441 |
 | Flip-flops | 3,309 |
-| Combinational cells | 10,132 |
 | Cell area | 57,035 um2 |
-| Core area | 91,862 um2 |
-| Chip area | 104,386 um2 |
-| Utilization | 62.09 % |
-| Wire length | 323,967 um |
-| Ports | 167 |
-| Target clock | 10 ns (100 MHz) |
+| Utilization | 62% |
+| Clock period | 10 ns |
+| Worst setup slack | 4.20 ns |
+| Hold violations | 0 |
+| Clock tree | 69 buffers, 4 levels, 0.16 ns skew |
 
 ## Status
-- Timing, DRC, LVS: verification pending
-- DFT (scan insertion): not done
+- Simulation: self-checking testbench passes (Icarus Verilog)
+- Synthesis and place-and-route: first run complete
+- **Open: VDD/VSS power network is not connected to the standard cells**
+- Open: 152 routing DRC violations, 26 max capacitance violations
+- Not done: DFT, PrimeTime sign-off
 
-## Limitations
-- Memories are built from flip-flops (no SRAM macros)
-- Single instruction stream in the scheduler
-- Phase resolution: 64 steps
-- Independent-scheduler comparison not yet implemented
+Timing is from a single scenario on the current layout and is not final sign-off. The current layout is not ready for fabrication.
